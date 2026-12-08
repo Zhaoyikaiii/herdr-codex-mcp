@@ -1,20 +1,22 @@
 # Herdr Codex MCP
 
-通过 MCP 把任务交给交互式 Codex，并在 Herdr 的 **Agents** 侧栏查看它的状态。客户端会收到终端地址，可以用这个地址读取屏幕、发送下一条消息或结束会话。下文以 Antigravity CLI（`agy`，使用 Gemini）为例，其他支持 stdio 的 MCP 客户端也可以启动同一条服务命令。
+**English** · [简体中文](README.zh-CN.md)
+
+Start an interactive Codex session from an MCP client and follow its progress in Herdr’s **Agents** sidebar. The client gets a terminal address it can use to read the screen, send another prompt, or stop the session. This guide uses Gemini in Antigravity CLI (`agy`). Other MCP clients that support stdio can launch the same bridge.
 
 ```text
-Herdr 工作区终端中的 MCP 客户端
+MCP client in a Herdr workspace terminal
   |
-  +-- stdio --> herdr-codex-mcp --> hc run --> Codex 终端
-                                                 |
-                           Herdr 侧栏 <-- 父终端和状态
+  +-- stdio --> herdr-codex-mcp --> hc run --> Codex terminal
+                                                   |
+Herdr Agents sidebar <------- parent and status ---+
 ```
 
-Herdr 为工作区终端设置 `HC_TERMINAL_ID`。桥接继承这个环境，Herdr Core 将调用方的终端地址记作 Codex 的 `parent`。因此，即使 Codex 没有自己的标签页，也能出现在父项下面。自定义启动脚本如果传入 `--no-parent`，Core 会创建一个独立终端。[Herdr 的父终端与侧栏规则](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#L130-L159)
+Herdr sets `HC_TERMINAL_ID` in each workspace terminal. The bridge inherits it, so Herdr Core records the calling terminal as the Codex worker’s `parent`. The worker can then appear under its parent even before you give it a tab. A custom launcher that passes `--no-parent` creates a standalone terminal. [How Herdr groups workers](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#L130-L159)
 
-## 1. 准备开发机与工作区
+## 1. Prepare the machine and workspace
 
-在运行项目的机器上安装 Git、Node.js 20 或更高版本、npm、Herdr Core（`hc`）、Codex CLI，以及要调用 MCP 的客户端。以下示例使用开发机的 POSIX shell。[Herdr Core 安装说明](https://github.com/herdrdev/herdr-core#install) · [Antigravity CLI](https://antigravity.google/docs/ide-getting-started/) · [Codex CLI](https://github.com/openai/codex#quickstart)
+On the machine where Codex will work, install Git, Node.js 20 or later, npm, Herdr Core (`hc`), Codex CLI, and your MCP client. The examples use a POSIX shell. [Herdr Core installation](https://github.com/herdrdev/herdr-core#install) · [Antigravity CLI](https://antigravity.google/docs/ide-getting-started/) · [Codex CLI](https://github.com/openai/codex#quickstart)
 
 ```sh
 curl -fsSL https://releases.herdr.dev/core/install.sh | sh
@@ -22,7 +24,7 @@ curl -fsSL https://antigravity.google/cli/install.sh | bash
 npm install -g @openai/codex
 ```
 
-用运行项目的账号检查工具是否可用。交互式 Codex 需要支持 `--no-daemon`。最后一条命令检查 Herdr Core 启动的进程能否找到 Node.js 和 Codex。
+Run these checks as the user who will run the project. Codex must support `--no-daemon`. The final command checks whether processes launched by Herdr Core can find Node.js and Codex.
 
 ```sh
 node --version
@@ -35,15 +37,15 @@ hc server status
 hc exec 'command -v node && command -v codex'
 ```
 
-运行 `codex login` 完成授权，并用 `codex login status` 检查。远端开发可以使用 `codex login --device-auth`，在有浏览器的设备上完成授权。使用 `agy` 时也按其提示登录。[Codex 登录选项](https://developers.openai.com/codex/cli/reference/#codex-login)
+Sign in with `codex login` and verify with `codex login status`. On a remote machine, `codex login --device-auth` lets you finish authorization on a device with a browser. If you use `agy`, follow its sign-in prompts too. [Codex login options](https://developers.openai.com/codex/cli/reference/#codex-login)
 
-打开 Herdr Desktop，选择项目所在的机器和目录，创建或打开一个工作区。本机开发时选择本机。跨机器开发时，例如 Windows 桌面连接 Linux，在 **Settings → Machines** 添加自己的 SSH 主机，然后在该机器上打开工作区。[Herdr Desktop 安装与远端连接](https://github.com/herdrdev/herdr-app#work-on-another-machine)
+In Herdr Desktop, open a workspace in your project directory. For local development, select the local machine. For remote development, such as a Windows desktop connected to Linux, add the SSH host under **Settings → Machines** and open the workspace on that host. [Connecting Herdr to another machine](https://github.com/herdrdev/herdr-app#work-on-another-machine)
 
-在这个工作区的项目根目录运行一次 `codex --no-daemon -s read-only`。若出现文件夹信任提示，查看路径并自行选择，回到 Codex 输入框后用 `/quit` 退出。
+In that workspace, run `codex --no-daemon -s read-only` once from the project root. If Codex asks whether to trust the folder, review the path and make your choice. Once you reach the Codex prompt, enter `/quit`.
 
-## 2. 安装并注册 MCP 服务
+## 2. Install and register the MCP server
 
-在开发机上从 GitHub 安装命令行入口，并向客户端注册 stdio 服务。
+Install the command from GitHub on the development machine and register it with your client.
 
 ```sh
 npm install --global git+https://github.com/Zhaoyikaiii/herdr-codex-mcp.git
@@ -52,9 +54,9 @@ agy mcp add codex herdr-codex-mcp
 agy mcp list
 ```
 
-`agy mcp add` 会创建或更新名为 `codex` 的条目。要保留已有同名服务，可以换成 `herdr-codex`，在请求 Gemini 时使用对应名字。对使用 `mcpServers` 配置的客户端，也可以合并仓库中的 JSON 示例。`command` 为 `herdr-codex-mcp`，通信使用标准输入输出。[配置文件示例](examples/mcp_config.json) · [Antigravity MCP 配置](https://antigravity.google/docs/mcp/)
+`agy mcp add` creates or updates the server entry named `codex`. If you already use that name, register the bridge as `herdr-codex` and use that name when asking Gemini to call it. For clients configured through `mcpServers`, merge the example JSON entry into your configuration. Its command is `herdr-codex-mcp` and its transport is stdio. [Example configuration](examples/mcp_config.json) · [Antigravity MCP configuration](https://antigravity.google/docs/mcp/)
 
-**从源码运行**时，可直接注册 Node.js 和脚本的绝对路径。下面的命令从当前 shell 和仓库目录取得路径，也适用于 MCP 客户端与交互式 shell 的 `PATH` 不同的情况。
+**To run from source**, register Node.js and the script by absolute path. These commands resolve the paths from your shell and checkout. This also works when the MCP client starts with a different `PATH` from your interactive shell.
 
 ```sh
 git clone https://github.com/Zhaoyikaiii/herdr-codex-mcp.git
@@ -68,11 +70,11 @@ agy mcp add \
 agy mcp list
 ```
 
-`HC_BIN` 和 `CODEX_BIN` 可显式指定可执行文件，省略时分别使用 `hc` 和 `codex`。已经打开的 `agy` 可以在 `/mcp` 面板选中服务并选择 **Restart**。
+`HC_BIN` and `CODEX_BIN` override the executable names, which default to `hc` and `codex`. In an existing `agy` session, open `/mcp`, select the server, and choose **Restart**.
 
-## 3. 从 Herdr 验证子任务
+## 3. Verify a worker in Herdr
 
-在 **Herdr 工作区的项目终端**运行下列命令。`pwd -P` 输出项目的绝对路径，`HC_TERMINAL_ID` 输出父终端地址。`hc get` 可以看到当前终端的 `herdr.space` 和 `herdr.tab` 标签。
+Run the following commands **in your project’s Herdr workspace terminal**. Note the absolute project path from `pwd -P` and the parent terminal address from `HC_TERMINAL_ID`. The `hc get` output includes the terminal’s `herdr.space` and `herdr.tab` labels.
 
 ```sh
 pwd -P
@@ -81,50 +83,52 @@ hc get --json "$HC_TERMINAL_ID"
 agy
 ```
 
-在 Gemini 中发送下面这段话。Codex 的 `/status` 命令可用于检查接入，无需生成模型回答。
+Send this request to Gemini. Codex handles `/status` locally, so this checks the integration without requiring a model response.
 
-> 调用 codex 服务的 herdr_codex_start，cwd 使用当前项目的绝对路径，name 用 sidebar-demo，sandbox 用 read-only，prompt 用 /status，wait 用 false。告诉我返回的 terminal 和 parent，并保持终端开启。
+> Call herdr_codex_start on the codex server. Use the current project’s absolute path for cwd, sidebar-demo for name, read-only for sandbox, /status for prompt, and false for wait. Report the returned terminal and parent, and leave the terminal open.
 
-- **从 Gemini 看**，返回的 `terminal` 是新终端的地址，`parent` 应等于启动 `agy` 时记录的地址。
-- **从 Herdr 看**，展开 Agents 中的 Gemini，点击 Codex 子项可预览终端，再用 **Keep as tab** 保留为单独标签页。
-- **从命令行看**，在开发机上执行 `hc get --json sidebar-demo`。交互式 Codex 应有 `state: live` 和 `status.app: codex`。`status.state` 表示当前工作状态。
+- **In Gemini**, `terminal` is the new worker’s address. Its `parent` should match the address you recorded before starting `agy`.
+- **In Herdr**, expand Gemini in the Agents sidebar and click the Codex worker to preview its terminal. Choose **Keep as tab** to give it a tab.
+- **In a shell on the development machine**, run `hc get --json sidebar-demo`. A live Codex session reports `state: live` and `status.app: codex`. Its current activity is in `status.state`.
 
-要验证模型真的接到任务，可以让 Gemini 调用 `herdr_codex_send`，目标用上一步返回的地址，提示词用“只读查看当前仓库，告诉我 README 的一级标题”。随后调用 `herdr_codex_wait` 等待结果。演示结束时用 `herdr_codex_stop` 关闭 `sidebar-demo`。
+To try a model task, ask Gemini to call `herdr_codex_send` with the returned address and a prompt such as “Read the README and tell me its top-level heading.” Call `herdr_codex_wait` for the result. When you finish the demo, close `sidebar-demo` with `herdr_codex_stop`.
 
-## 工具与调用顺序
+## Tools
 
-| 工具 | 必填参数 | 行为 |
+| Tool | Required arguments | Behavior |
 | --- | --- | --- |
-| `herdr_codex_start` | `cwd`、`prompt` | 启动可交互的 Codex 并投递首条消息，返回地址和父终端。默认 `wait=false`。 |
-| `herdr_codex_read` | 无 | 传 `target` 返回状态、父终端和屏幕内容。省略时列出 Core 的所有活动终端。 |
-| `herdr_codex_wait` | `target` | 返回本轮结束原因和屏幕内容。默认等待 30 秒，`reason=timeout` 表示本次等待结束，任务可能仍在运行。 |
-| `herdr_codex_send` | `target`、`prompt` | 继续向同一个 Codex 投递消息，默认等待本轮结果。 |
-| `herdr_codex_stop` | `target` | 终止会话并默认移除终端记录，`remove=false` 可保留结束记录。 |
-| `codex` | `cwd`、`prompt` | 执行无界面的 `codex exec`，返回回答和 `session_id`。 |
-| `codex_reply` | `cwd`、`session_id`、`prompt` | 使用 `codex exec resume` 继续无界面会话。 |
-| `codex_review` | `cwd` | 调用 `codex review`。默认检查未提交改动，也可传 `base` 或 `commit`。 |
+| `herdr_codex_start` | `cwd`, `prompt` | Starts interactive Codex, sends the initial prompt, and returns the terminal and parent addresses. Defaults to `wait=false`. |
+| `herdr_codex_read` | None | With `target`, returns status, parent, and screen contents. Without a target, lists all live terminals in the Core. |
+| `herdr_codex_wait` | `target` | Returns the reason the wait ended and a screen snapshot. The default wait is 30 seconds. With `reason=timeout`, the task can still be running. |
+| `herdr_codex_send` | `target`, `prompt` | Sends a follow-up to the same Codex session and waits for that turn by default. |
+| `herdr_codex_stop` | `target` | Ends the session and removes its terminal record by default. Set `remove=false` to keep the finished record. |
+| `codex` | `cwd`, `prompt` | Runs headless `codex exec` and returns the response and `session_id`. |
+| `codex_reply` | `cwd`, `session_id`, `prompt` | Continues a headless session with `codex exec resume`. |
+| `codex_review` | `cwd` | Runs `codex review` on uncommitted changes by default. Supply `base` or `commit` to choose another review target. |
 
-侧栏工作流使用前五个工具。后三个直接把命令结果返回给 Gemini。`target` 可用终端地址或名称，并行启动时给每个任务取不同的名字。需要人工查看结果时，先读取或保留标签页，再结束会话。
+Use the five `herdr_codex_*` tools for sessions you want to see in the sidebar. The three headless tools return their results directly to the client. A `target` can be a terminal address or a name. Give parallel workers distinct names. To inspect a result yourself, read the screen or keep it as a tab before ending the session.
 
-`herdr_codex_start` 和 `codex` 默认使用 `workspace-write`，只读任务可显式指定 `read-only`。它们使用运行账号的 Codex 配置和登录，审批策略为 `never`。可选 `model`、`reasoning_effort` 和 `worktree` 分别选择模型、推理强度和独立 Git 工作树。屏幕读取结果会作为工具响应返回给调用方。
+`herdr_codex_start` and `codex` use `workspace-write` by default and accept `read-only`. Both use the current account’s Codex settings and credentials with approval policy `never`. Optional `model`, `reasoning_effort`, and `worktree` arguments select a model, set its reasoning effort, or request a separate Git worktree. Screen snapshots are returned to the calling MCP client.
 
-## 状态排查
+## Troubleshooting
 
-| 现象 | 如何定位和处理 |
+| Symptom | What to check |
 | --- | --- |
-| Gemini 能用，子任务没有出现在侧栏 | 查看新终端的 `parent`。若为空，在 Herdr 工作区终端启动 `agy`，从 `/mcp` 重新连接服务并新建子任务。自定义启动脚本需保留 `HC_TERMINAL_ID`。 |
-| 已有一个独立运行的 Codex | 在同一开发机的 Herdr 终端运行 `hc ls`。按住 Ctrl（macOS 使用 Cmd）点击输出中的终端地址，预览后选 **Keep as tab**，即可把现有会话放进工作区。[Herdr 终端预览](https://github.com/herdrdev/herdr-app#find-your-work) |
-| 启动返回 `Initial prompt not sent` | 按返回地址预览终端，或在另一个 shell 中用 `hc attach <地址>` 打开。完成登录或文件夹信任确认，待 Codex 就绪后用 `herdr_codex_send` 向原地址投递任务。`Ctrl+\` 可退出 attach。 |
-| 调用时报找不到程序 | 检查 MCP 客户端的 `PATH` 能否找到注册的命令，并用 `hc exec 'command -v node && command -v codex'` 检查 Core 的环境。使用源码时，如果移动了仓库或更换了可执行文件位置，重新注册并重连服务。 |
-| 等待返回 `working` | 用 `herdr_codex_read` 查看进度，再次 `wait`。如果客户端有单次调用时限，把 `timeout` 设为更短的秒数。`done` 表示本轮结束，仍为 `live` 的终端可以接收下一条消息。 |
+| Gemini works, but the worker is missing from the sidebar | Check the new terminal’s `parent`. If it is empty, start `agy` inside a Herdr workspace terminal, reconnect the server in `/mcp`, and start a new worker. Custom launchers must preserve `HC_TERMINAL_ID`. |
+| Codex is already running in a standalone terminal | Run `hc ls` in a Herdr terminal on the same machine. Ctrl-click the terminal address (Cmd-click on macOS) and choose **Keep as tab** in the preview. [Herdr terminal previews](https://github.com/herdrdev/herdr-app#find-your-work) |
+| Startup returns `Initial prompt not sent` | Preview the returned terminal or open it from another shell with `hc attach <address>`. Complete sign-in or the folder trust prompt. Once Codex is ready, call `herdr_codex_send` on the same address. Press `Ctrl+\` to detach. |
+| The client cannot find an executable | Check that the registered command is on the client’s `PATH`. Run `hc exec 'command -v node && command -v codex'` to check Core’s environment. If a source checkout or executable has moved, register the new paths and reconnect. |
+| A wait returns `working` | Inspect progress with `herdr_codex_read`, then wait again. Set a shorter `timeout` if the client limits each call’s duration. `done` ends the current turn. A `live` terminal can receive another prompt. |
 
-## 测试、更新与移除
+## Testing, updating, and removal
 
-在源码目录执行 `npm test` 检查 MCP 初始化、八个工具的发现和错误响应。在 Herdr 工作区终端执行 `npm run test:herdr` 可以验证真实的 Codex 父子关系、读取、等待、继续投递和关闭。测试创建只读终端并在结束后清理。工作目录默认是当前仓库，也可以通过 `HERDR_TEST_CWD` 指向另一个已由你确认信任的项目。
+From a source checkout, `npm test` checks MCP initialization, discovery of all eight tools, and error responses. Run `npm run test:herdr` in a Herdr workspace terminal to exercise a real parent/worker relationship and the read, wait, send, and stop operations. The test uses a read-only Codex session and cleans up its terminal. It uses the current checkout as the working directory by default. Set `HERDR_TEST_CWD` to use another project you have already trusted.
 
 ```sh
 npm test
 npm run test:herdr
 ```
 
-全局安装的用户可以重新运行 GitHub 安装命令更新，源码用户可运行 `git pull --ff-only` 和 `npm test`，然后在客户端重连服务。移除服务条目可运行 `agy mcp remove codex`（使用自定义服务名时替换它）。若使用全局安装，可用 `npm uninstall --global herdr-codex-mcp` 删除命令。Core 中仍在运行的任务可用 `hc ls` 查看。
+To update a global installation, rerun the GitHub installation command. For a source checkout, run `git pull --ff-only` and `npm test`. Reconnect the server in your MCP client after updating.
+
+To remove the server entry, run `agy mcp remove codex`, substituting your server name if needed. To remove the globally installed command, run `npm uninstall --global herdr-codex-mcp`. Use `hc ls` to see any tasks still running in Core.
