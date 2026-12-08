@@ -1,0 +1,26 @@
+{
+  "name": "herdr-codex-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Delegate from an MCP client to interactive Codex workers visible in Herdr.",
+  "type": "module",
+  "bin": {
+    "herdr-codex-mcp": "server.mjs"
+  },
+  "files": [
+    "server.mjs",
+    "examples/mcp_config.json"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Zhaoyikaiii/herdr-codex-mcp.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/protocol.test.mjs",
+    "test:herdr": "node --test test/herdr.test.mjs"
+  }
+}

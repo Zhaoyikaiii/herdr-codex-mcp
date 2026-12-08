@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "codex": {
+      "command": "herdr-codex-mcp"
+    }
+  }
+}
