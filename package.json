@@ -11,6 +11,9 @@
   "files": [
     "server.mjs",
     "bin/hc-zed.mjs",
+    "bin/install-zed-links.mjs",
+    "herdr/hc-zed-links/",
+    "README.zh-CN.md",
     "examples/mcp_config.json",
     "examples/zed_settings.json"
   ],
@@ -23,7 +26,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/protocol.test.mjs test/hc-zed.test.mjs",
+    "test": "node --test test/protocol.test.mjs test/hc-zed.test.mjs test/zed-links.test.mjs",
     "test:herdr": "node --test test/herdr.test.mjs"
   }
 }

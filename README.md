@@ -135,6 +135,18 @@ What `hc-zed` does when Zed opens an Agent Terminal Thread:
 2. Reuses an existing Herdr Space ID matching the current project directory in `docs.json`, or generates a deterministic `zed-<hash>` Space ID so sessions in the same project group as tabs in one Space.
 3. Launches the CLI with `hc run --bg --keep --no-parent --no-notify --label herdr.space=<id>` and attaches the Zed terminal via `hc attach`. Because the session runs inside Herdr with `HC_TERMINAL_ID` set, any Codex workers delegated from `agy` through `herdr-codex-mcp` also appear under that tab in Herdr's **Agents** sidebar.
 
+### Open a Herdr file link in Zed
+
+On the computer running Herdr Desktop (0.1.17 or later) and Zed, install this package, open Herdr Desktop, and run the following once for the layout you use.
+
+```sh
+hc-zed install-links
+```
+
+Ctrl-click `./src/main.ts:42:3` in a Herdr terminal (Cmd-click on macOS) to jump to line 42, column 3 in Zed. A file in an already-open project uses its project window. Local files and files on Herdr SSH machines are supported, including `file://` links with `#L42` anchors. For SSH, the handler uses the machine’s configured SSH target and the clicked terminal’s working directory. Zed must have access to that SSH target, and `node` must be on Herdr’s PATH on the SSH host.
+
+The installer duplicates a built-in layout or updates the active personal layout. It adds `hc-zed-links` after existing link handlers. To disable it, remove that name from the layout’s `link_handlers` list. Run the installer again after updating the package or moving Node or Zed. Set `ZED_BIN` or `HERDR_APP_BIN` to the absolute path of the respective CLI executable if discovery needs an override.
+
 ## Troubleshooting
 
 | Symptom | What to check |
