@@ -19,6 +19,7 @@ const CLI_PATH = path.join(REPO_ROOT, "bin", "hc-zed.mjs");
 test("parseLaunchCommand resolves built-in modes, passthrough, and env overrides", () => {
   assert.deepEqual(parseLaunchCommand([]), { action: "menu" });
   assert.deepEqual(parseLaunchCommand(["--help"]), { action: "help" });
+  assert.deepEqual(parseLaunchCommand(["install-links"]), { action: "install-links" });
   assert.deepEqual(parseLaunchCommand(["codex", "-m", "o3"], { CODEX_BIN: "/opt/codex" }), {
     action: "run",
     command: ["/opt/codex", "--no-daemon", "--yolo", "-m", "o3"],
@@ -117,27 +118,19 @@ test("hc-zed CLI launches via hc run with herdr.space label and attaches", () =>
     );
 
     const logFile = path.join(tmpDir, "hc-calls.jsonl");
-    const mockScript = path.join(tmpDir, "mock-hc.mjs");
-    fs.writeFileSync(
-      mockScript,
-      `#!/usr/bin/env node
-import fs from "node:fs";
-fs.appendFileSync(${JSON.stringify(logFile)}, JSON.stringify(process.argv.slice(2)) + "\\n");
-if (process.argv[2] === "run") {
-  process.stdout.write(JSON.stringify({ address: "t99", state: "live" }) + "\\n");
-}
-`,
-      { mode: 0o755 },
-    );
-    let mockBin = mockScript;
-    if (process.platform === "win32") {
-      mockBin = path.join(tmpDir, "mock-hc.cmd");
-      fs.writeFileSync(mockBin, `@echo off\r\n"${process.execPath}" "${mockScript}" %*\r\n`, "utf8");
+    // Node runs these subcommands as scripts on both Windows and POSIX.
+    for (const command of ["run", "attach"]) {
+      fs.writeFileSync(path.join(projectDir, command), `
+const args = [${JSON.stringify(command)}, ...process.argv.slice(2)];
+require("node:fs").appendFileSync(${JSON.stringify(logFile)}, JSON.stringify(args) + "\\n");
+if (args[0] === "run") console.log(JSON.stringify({ address: "t99", state: "live" }));
+`);
     }
 
     const env = {
       ...process.env,
-      HC_BIN: mockBin,
+      HC_BIN: process.execPath,
+      CODEX_BIN: "test-codex",
       HERDR_DOCS_PATH: docsPath,
     };
     delete env.HC_TERMINAL_ID;
@@ -167,7 +160,7 @@ if (process.argv[2] === "run") {
       "herdr.space=sp-demo-123",
       "--json",
       "--",
-      "codex",
+      "test-codex",
       "--no-daemon",
       "--yolo",
     ]);

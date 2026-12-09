@@ -135,6 +135,18 @@ agy
 2. 读取 `docs.json` 复用当前项目目录对应的 Herdr Space ID（若尚无匹配则生成稳定的 `zed-<hash>`），让同一项目下的会话自动归组到同一个 Space 的不同标签页。
 3. 通过 `hc run --bg --keep --no-parent --no-notify --label herdr.space=<id>` 启动会话并立刻 `hc attach` 接回 Zed。由于会话运行在 Herdr 内且携带 `HC_TERMINAL_ID`，在 Zed 里打开的 `agy` 再通过 `herdr-codex-mcp` 派发的 Codex 子任务也会直接挂在该会话下的 **Agents** 侧栏中。
 
+### 从 Herdr 文件链接跳到 Zed
+
+在运行 Herdr Desktop（0.1.17 或更高版本）和 Zed 的电脑上安装本包。打开 Herdr Desktop，选好要使用的布局，再执行以下命令。
+
+```sh
+hc-zed install-links
+```
+
+在 Herdr 终端里按住 Ctrl 单击 `./src/main.ts:42:3`（macOS 用 Cmd），即可在 Zed 定位到第 42 行、第 3 列。项目已经打开时会复用对应窗口。本机文件、Herdr SSH 主机上的文件，以及带 `#L42` 行号的 `file://` 链接都支持。对于 SSH 项目，处理器使用 Herdr 为这台机器配置的 SSH 目标，并从被点击终端的工作目录解析相对路径。Zed 需要能连接到同一 SSH 目标，远端 Herdr 的 PATH 里需要有 `node`。
+
+安装器会复制内置布局，或更新当前的个人布局，并将 `hc-zed-links` 加到已有链接处理器的末尾。要停用它，从该布局的 `link_handlers` 列表中移除这个名字即可。更新包或移动 Node、Zed 后，重新执行安装命令。需要手动指定命令时，可以用 `ZED_BIN` 或 `HERDR_APP_BIN` 设置对应 CLI 的绝对路径。
+
 ## 状态排查
 
 | 现象 | 如何定位和处理 |

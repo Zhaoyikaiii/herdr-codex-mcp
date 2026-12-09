@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HELP_TEXT = `Usage: hc-zed [codex|agy|shell|attach|-- <cmd...>]
+const HELP_TEXT = `Usage: hc-zed [codex|agy|shell|attach|install-links|-- <cmd...>]
 
 Launch Codex, Antigravity CLI (agy), or a shell inside herdr-core (hc)
 with a matching herdr.space label so it appears directly in Herdr Desktop
@@ -18,6 +18,7 @@ Commands:
   agy [args...]     Launch agy --dangerously-skip-permissions [args...]
   shell             Launch a Herdr-backed default shell
   attach [args...]  Open hc picker / attach to an existing terminal
+  install-links     Open Herdr Desktop file links in Zed (run on the desktop)
   -- <cmd...>       Launch an arbitrary command in Herdr and attach
 
 Environment:
@@ -25,6 +26,9 @@ Environment:
   CODEX_BIN         Override the codex executable path (default: codex)
   AGY_BIN           Override the agy executable path (default: agy)
   HERDR_DOCS_PATH   Override path to herdr-core docs.json
+  ZED_BIN           Zed CLI executable for install-links
+  HERDR_APP_BIN     Herdr Desktop CLI executable for install-links
+  HERDR_APP_HOME    Herdr Desktop configuration directory
 `;
 
 function expandHome(value, homeDir = os.homedir()) {
@@ -146,6 +150,9 @@ export function parseLaunchCommand(argv, env = process.env) {
     case "-h":
     case "--help":
       return { action: "help" };
+    case "install-links":
+      if (rest.length) throw new Error("Usage: hc-zed install-links");
+      return { action: "install-links" };
     case "codex":
       return { action: "run", command: [codexBin, "--no-daemon", "--yolo", ...rest] };
     case "agy":
@@ -327,6 +334,13 @@ export async function main(argv = process.argv.slice(2)) {
 
   if (parsed.action === "help") {
     process.stdout.write(HELP_TEXT);
+    return 0;
+  }
+
+  if (parsed.action === "install-links") {
+    const { installLinks } = await import("./install-zed-links.mjs");
+    const layout = installLinks();
+    process.stdout.write("Zed file links are enabled in Herdr layout " + layout + ".\n");
     return 0;
   }
 
