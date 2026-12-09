@@ -49,7 +49,7 @@ Install the command from GitHub on the development machine and register it with 
 
 ```sh
 npm install --global git+https://github.com/Zhaoyikaiii/herdr-codex-mcp.git
-command -v herdr-codex-mcp
+command -v herdr-codex-mcp hc-zed
 agy mcp add codex herdr-codex-mcp
 agy mcp list
 ```
@@ -109,6 +109,31 @@ To try a model task, ask Gemini to call `herdr_codex_send` with the returned add
 Use the five `herdr_codex_*` tools for sessions you want to see in the sidebar. The three headless tools return their results directly to the client. A `target` can be a terminal address or a name. Give parallel workers distinct names. To inspect a result yourself, read the screen or keep it as a tab before ending the session.
 
 `herdr_codex_start` and `codex` use `workspace-write` by default and accept `read-only`. Both use the current account’s Codex settings and credentials with approval policy `never`. Optional `model`, `reasoning_effort`, and `worktree` arguments select a model, set its reasoning effort, or request a separate Git worktree. Screen snapshots are returned to the calling MCP client.
+
+## Zed Agent integration (`hc-zed`)
+
+This package also ships a cross-platform `hc-zed` CLI so interactive `codex` and `agy` sessions opened from Zed's Agent Terminal Threads run inside Herdr Core and appear directly in Herdr Desktop—both locally and over SSH remotes.
+
+Configure Zed's `settings.json` (see [examples/zed_settings.json](examples/zed_settings.json)):
+
+```json
+{
+  "agent": {
+    "terminal_init_command": "hc-zed"
+  },
+  "terminal": {
+    "shell": "system"
+  }
+}
+```
+
+Keep `terminal.shell` set to `"system"` instead of pointing it at the interactive `hc` picker; hijacking `terminal.shell` causes Zed's `terminal_init_command` to collide with the picker and hang.
+
+What `hc-zed` does when Zed opens an Agent Terminal Thread:
+
+1. Displays a single-key menu (`Enter`/`1` for `codex --no-daemon --yolo`, `2` for `agy --dangerously-skip-permissions`, `3` for a Herdr-backed shell, `4` to attach an existing terminal, `q` for a plain shell). You can also invoke `hc-zed codex`, `hc-zed agy`, `hc-zed shell`, or `hc-zed attach` directly—or set `terminal_init_command` to `"hc-zed codex"` / `"hc-zed agy"` to skip the menu.
+2. Reuses an existing Herdr Space ID matching the current project directory in `docs.json`, or generates a deterministic `zed-<hash>` Space ID so sessions in the same project group as tabs in one Space.
+3. Launches the CLI with `hc run --bg --keep --no-parent --no-notify --label herdr.space=<id>` and attaches the Zed terminal via `hc attach`. Because the session runs inside Herdr with `HC_TERMINAL_ID` set, any Codex workers delegated from `agy` through `herdr-codex-mcp` also appear under that tab in Herdr's **Agents** sidebar.
 
 ## Troubleshooting
 

@@ -2,14 +2,17 @@
   "name": "herdr-codex-mcp",
   "version": "1.0.0",
   "private": true,
-  "description": "Delegate from an MCP client to interactive Codex workers visible in Herdr.",
+  "description": "Delegate from an MCP client to interactive Codex workers visible in Herdr, and launch Zed Agent CLI sessions directly inside Herdr.",
   "type": "module",
   "bin": {
-    "herdr-codex-mcp": "server.mjs"
+    "herdr-codex-mcp": "server.mjs",
+    "hc-zed": "bin/hc-zed.mjs"
   },
   "files": [
     "server.mjs",
-    "examples/mcp_config.json"
+    "bin/hc-zed.mjs",
+    "examples/mcp_config.json",
+    "examples/zed_settings.json"
   ],
   "repository": {
     "type": "git",
@@ -20,7 +23,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/protocol.test.mjs",
+    "test": "node --test test/protocol.test.mjs test/hc-zed.test.mjs",
     "test:herdr": "node --test test/herdr.test.mjs"
   }
 }

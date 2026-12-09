@@ -49,7 +49,7 @@ hc exec 'command -v node && command -v codex'
 
 ```sh
 npm install --global git+https://github.com/Zhaoyikaiii/herdr-codex-mcp.git
-command -v herdr-codex-mcp
+command -v herdr-codex-mcp hc-zed
 agy mcp add codex herdr-codex-mcp
 agy mcp list
 ```
@@ -109,6 +109,31 @@ agy
 侧栏工作流使用前五个工具。后三个直接把命令结果返回给 Gemini。`target` 可用终端地址或名称，并行启动时给每个任务取不同的名字。需要人工查看结果时，先读取或保留标签页，再结束会话。
 
 `herdr_codex_start` 和 `codex` 默认使用 `workspace-write`，只读任务可显式指定 `read-only`。它们使用运行账号的 Codex 配置和登录，审批策略为 `never`。可选 `model`、`reasoning_effort` 和 `worktree` 分别选择模型、推理强度和独立 Git 工作树。屏幕读取结果会作为工具响应返回给调用方。
+
+## Zed Agent 集成（`hc-zed`）
+
+本仓库同时提供跨平台命令 `hc-zed`，让在 Zed Agent Terminal Thread 中打开的 `codex` 或 `agy` 会话直接运行在 Herdr Core 中，并同步显示在 Herdr 桌面端（本地和 SSH 远程主机均适用）。
+
+在 Zed 的 `settings.json` 中配置（参见 [examples/zed_settings.json](examples/zed_settings.json)）：
+
+```json
+{
+  "agent": {
+    "terminal_init_command": "hc-zed"
+  },
+  "terminal": {
+    "shell": "system"
+  }
+}
+```
+
+请将 `terminal.shell` 保持为 `"system"`，不要把 `terminal.shell` 改写成 `hc` 交互选择器，否则 Zed 注入 `terminal_init_command` 时会与选择器冲突导致终端卡死。
+
+打开 Zed Agent 终端线程时，`hc-zed` 会：
+
+1. 展示单键菜单（`Enter`/`1` 启动 `codex --no-daemon --yolo`，`2` 启动 `agy --dangerously-skip-permissions`，`3` 启动 Herdr 托管 shell，`4` 附加已有终端，`q` 退回普通 shell）。也可以直接运行 `hc-zed codex`、`hc-zed agy`、`hc-zed shell` 或 `hc-zed attach`，或将 `terminal_init_command` 设为 `"hc-zed codex"` / `"hc-zed agy"` 跳过菜单。
+2. 读取 `docs.json` 复用当前项目目录对应的 Herdr Space ID（若尚无匹配则生成稳定的 `zed-<hash>`），让同一项目下的会话自动归组到同一个 Space 的不同标签页。
+3. 通过 `hc run --bg --keep --no-parent --no-notify --label herdr.space=<id>` 启动会话并立刻 `hc attach` 接回 Zed。由于会话运行在 Herdr 内且携带 `HC_TERMINAL_ID`，在 Zed 里打开的 `agy` 再通过 `herdr-codex-mcp` 派发的 Codex 子任务也会直接挂在该会话下的 **Agents** 侧栏中。
 
 ## 状态排查
 

@@ -1,0 +1,8 @@
+{
+  "agent": {
+    "terminal_init_command": "hc-zed"
+  },
+  "terminal": {
+    "shell": "system"
+  }
+}
