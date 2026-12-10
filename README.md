@@ -2,17 +2,19 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Start an interactive Codex session from an MCP client and follow its progress in Herdr’s **Agents** sidebar. The client gets a terminal address it can use to read the screen, send another prompt, or stop the session. This guide uses Gemini in Antigravity CLI (`agy`). Other MCP clients that support stdio can launch the same bridge.
+Send a task from an MCP client to an interactive Codex worker and open that worker from Herdr’s **Agents** sidebar. The client can read its terminal, send a follow-up, or close the session.
 
-```text
-MCP client in a Herdr workspace terminal
-  |
-  +-- stdio --> herdr-codex-mcp --> hc run --> Codex terminal
-                                                   |
-Herdr Agents sidebar <------- parent and status ---+
-```
+## See a worker in action
 
-Herdr sets `HC_TERMINAL_ID` in each workspace terminal. The bridge inherits it, so Herdr Core records the calling terminal as the Codex worker’s `parent`. The worker can then appear under its parent even before you give it a tab. A custom launcher that passes `--no-parent` creates a standalone terminal. [How Herdr groups workers](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#L130-L159)
+![Trace of an MCP client starting a read-only Codex worker, inspecting its parent, and reading the heading from a sample README](docs/images/worker-trace.gif)
+
+In this run, a client asked Codex for the title of a README. Herdr Core returned the worker address and its parent. That parent is the terminal to expand in **Agents** to see the worker. The animation summarizes the MCP calls and their results.
+
+To try it in your own project, start your MCP client in a Herdr terminal with the bridge registered. Send the following request.
+
+> Call `herdr_codex_start` with this project’s absolute path as `cwd`, `readme-demo` as `name`, `read-only` as `sandbox`, and “Read README.md and reply with only its top-level heading” as `prompt`. Use `wait=false`. Tell me the worker address and its parent, then call `herdr_codex_wait` on that worker to read the answer.
+
+[Install the bridge](#2-install-and-register-the-mcp-server) · [Find the worker in Herdr](#3-verify-a-worker-in-herdr)
 
 ## 1. Prepare the machine and workspace
 
@@ -83,15 +85,11 @@ hc get --json "$HC_TERMINAL_ID"
 agy
 ```
 
-Send this request to Gemini. Codex handles `/status` locally, so this checks the integration without requiring a model response.
+Send the [README request](#see-a-worker-in-action) to Gemini. Compare the returned `parent` with the address you recorded before starting `agy`. The bridge inherits `HC_TERMINAL_ID` from your client. A custom launcher must pass that environment through for the worker to appear under its parent. [Herdr’s parent and sidebar rules](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#L130-L159)
 
-> Call herdr_codex_start on the codex server. Use the current project’s absolute path for cwd, sidebar-demo for name, read-only for sandbox, /status for prompt, and false for wait. Report the returned terminal and parent, and leave the terminal open.
-
-- **In Gemini**, `terminal` is the new worker’s address. Its `parent` should match the address you recorded before starting `agy`.
-- **In Herdr**, expand Gemini in the Agents sidebar and click the Codex worker to preview its terminal. Choose **Keep as tab** to give it a tab.
-- **In a shell on the development machine**, run `hc get --json sidebar-demo`. A live Codex session reports `state: live` and `status.app: codex`. Its current activity is in `status.state`.
-
-To try a model task, ask Gemini to call `herdr_codex_send` with the returned address and a prompt such as “Read the README and tell me its top-level heading.” Call `herdr_codex_wait` for the result. When you finish the demo, close `sidebar-demo` with `herdr_codex_stop`.
+- **In Herdr**, expand the parent in the Agents sidebar and click `readme-demo` to preview the Codex terminal. Choose **Keep as tab** to give it a tab.
+- **In a shell on the development machine**, run `hc get --json readme-demo`. A live Codex session reports `state: live` and `status.app: codex`.
+- **In Gemini**, ask the same worker for the README’s next heading using `herdr_codex_send`. When you finish, call `herdr_codex_stop` on the worker address.
 
 ## Tools
 

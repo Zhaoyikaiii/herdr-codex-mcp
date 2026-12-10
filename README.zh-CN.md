@@ -2,17 +2,19 @@
 
 [English](README.md) · **简体中文**
 
-通过 MCP 把任务交给交互式 Codex，并在 Herdr 的 **Agents** 侧栏查看它的状态。客户端会收到终端地址，可以用这个地址读取屏幕、发送下一条消息或结束会话。下文以 Antigravity CLI（`agy`，使用 Gemini）为例，其他支持 stdio 的 MCP 客户端也可以启动同一条服务命令。
+从 MCP 客户端把任务交给 Codex，再从 Herdr 的 **Agents** 侧栏打开这个子终端。客户端可以读取终端里的回答、追问，也可以结束会话。
 
-```text
-Herdr 工作区终端中的 MCP 客户端
-  |
-  +-- stdio --> herdr-codex-mcp --> hc run --> Codex 终端
-                                                 |
-                           Herdr 侧栏 <-- 父终端和状态
-```
+## 看一次实际调用
 
-Herdr 为工作区终端设置 `HC_TERMINAL_ID`。桥接继承这个环境，Herdr Core 将调用方的终端地址记作 Codex 的 `parent`。因此，即使 Codex 没有自己的标签页，也能出现在父项下面。自定义启动脚本如果传入 `--no-parent`，Core 会创建一个独立终端。[Herdr 的父终端与侧栏规则](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#L130-L159)
+![MCP 客户端启动只读 Codex 子终端、查看父终端并读取示例 README 标题的调用记录](docs/images/worker-trace.gif)
+
+这次演示让 Codex 读出 README 的标题。Herdr Core 返回了子终端地址和它的父终端。在 **Agents** 侧栏展开对应的父终端，就能找到这个 Codex 会话。动图展示了这次 MCP 调用的参数和结果。
+
+要在自己的项目中试用，先在 Herdr 终端里启动已经注册桥接服务的 MCP 客户端，再发送下面这段话。
+
+> 调用 `herdr_codex_start`，用当前项目的绝对路径作为 `cwd`，`name` 用 `readme-demo`，`sandbox` 用 `read-only`，`prompt` 用“读取 README.md，只回复它的一级标题”，`wait` 用 `false`。告诉我返回的子终端与父终端地址，然后用 `herdr_codex_wait` 读取这个子终端的回答。
+
+[安装桥接服务](#2-安装并注册-mcp-服务) · [在 Herdr 找到子终端](#3-从-herdr-验证子任务)
 
 ## 1. 准备开发机与工作区
 
@@ -83,15 +85,11 @@ hc get --json "$HC_TERMINAL_ID"
 agy
 ```
 
-在 Gemini 中发送下面这段话。Codex 的 `/status` 命令可用于检查接入，无需生成模型回答。
+在 Gemini 中发送[读取 README 的请求](#看一次实际调用)，看看返回的 `parent` 是否与启动 `agy` 之前记录的地址一致。桥接服务从客户端继承 `HC_TERMINAL_ID`。如果使用自定义启动器，需要传递这个环境变量，子终端才能出现在对应的父终端下。[Herdr 的父终端与侧栏规则](https://github.com/herdrdev/herdr-app/blob/master/defaults/AGENTS.md#L130-L159)
 
-> 调用 codex 服务的 herdr_codex_start，cwd 使用当前项目的绝对路径，name 用 sidebar-demo，sandbox 用 read-only，prompt 用 /status，wait 用 false。告诉我返回的 terminal 和 parent，并保持终端开启。
-
-- **从 Gemini 看**，返回的 `terminal` 是新终端的地址，`parent` 应等于启动 `agy` 时记录的地址。
-- **从 Herdr 看**，展开 Agents 中的 Gemini，点击 Codex 子项可预览终端，再用 **Keep as tab** 保留为单独标签页。
-- **从命令行看**，在开发机上执行 `hc get --json sidebar-demo`。交互式 Codex 应有 `state: live` 和 `status.app: codex`。`status.state` 表示当前工作状态。
-
-要验证模型真的接到任务，可以让 Gemini 调用 `herdr_codex_send`，目标用上一步返回的地址，提示词用“只读查看当前仓库，告诉我 README 的一级标题”。随后调用 `herdr_codex_wait` 等待结果。演示结束时用 `herdr_codex_stop` 关闭 `sidebar-demo`。
+- **在 Herdr 中**，展开 Agents 侧栏里的父终端，点击 `readme-demo` 预览 Codex 终端。选 **Keep as tab** 可将它保留为标签页。
+- **在开发机的 shell 中**，运行 `hc get --json readme-demo`。运行中的 Codex 会话应显示 `state: live` 和 `status.app: codex`。
+- **在 Gemini 中**，用 `herdr_codex_send` 向同一个子终端追问 README 的下一个标题。完成后用 `herdr_codex_stop` 关闭子终端。
 
 ## 工具与调用顺序
 
